@@ -2,36 +2,6 @@
   "LegacyCalories": 0,
   "Entries": [
     {
-      "Id": "4deb56667bfb4dfeaedffdbfe790da9a",
-      "Date": "2026-11-28T00:00:00",
-      "Calories": -700
-    },
-    {
-      "Id": "1ca1817476964c3f8cead84c7decb8ed",
-      "Date": "2026-11-29T00:00:00",
-      "Calories": 770
-    },
-    {
-      "Id": "27339f41817946468b1c377a41ad1ede",
-      "Date": "2026-11-30T00:00:00",
-      "Calories": -200
-    },
-    {
-      "Id": "2b57caa984d84d08a23fcc8fbfb30cd8",
-      "Date": "2026-12-01T00:00:00",
-      "Calories": 400
-    },
-    {
-      "Id": "07a1b33476ef46edabfc397b8fcb4b5e",
-      "Date": "2026-12-02T00:00:00",
-      "Calories": 760
-    },
-    {
-      "Id": "0165b1b64adb4cc8917fa18cb1500ae0",
-      "Date": "2026-12-02T00:00:00",
-      "Calories": 90
-    },
-    {
       "Id": "3611b89034314399ad7ce05328cc9607",
       "Date": "2026-12-03T00:00:00",
       "Calories": 559
@@ -74,7 +44,32 @@
     {
       "Id": "c7786f9309434c148d89e26056e6f6f9",
       "Date": "2026-12-11T00:00:00",
-      "Calories": 640
+      "Calories": 490
+    },
+    {
+      "Id": "bacf5c5e213f49b3b6618e6e37a7d9da",
+      "Date": "2026-12-12T00:00:00",
+      "Calories": 100
+    },
+    {
+      "Id": "e435e6e6cb924e3dabd54bbd4c549e0e",
+      "Date": "2026-12-13T00:00:00",
+      "Calories": 400
+    },
+    {
+      "Id": "8089d6f296954afba75bc958e448668c",
+      "Date": "2026-12-14T00:00:00",
+      "Calories": 0
+    },
+    {
+      "Id": "4fa5332300984cc1966d0d8e68423f93",
+      "Date": "2026-12-15T00:00:00",
+      "Calories": 300
+    },
+    {
+      "Id": "d532bf1769a548f2bcfa51fe3f5ca2c2",
+      "Date": "2026-12-16T00:00:00",
+      "Calories": 420
     }
   ]
 }
