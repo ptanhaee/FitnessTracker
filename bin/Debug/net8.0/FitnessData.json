@@ -2,11 +2,6 @@
   "LegacyCalories": 0,
   "Entries": [
     {
-      "Id": "88313ec3131c4b79b7b221ca2100c1e8",
-      "Date": "2026-12-09T00:00:00",
-      "Calories": 1000
-    },
-    {
       "Id": "0c52927832224ff98b8d160adb7acb0a",
       "Date": "2026-12-10T00:00:00",
       "Calories": 200
@@ -70,6 +65,11 @@
       "Id": "0a1953f53dc24824a1dd4f46833c1e1a",
       "Date": "2026-12-22T00:00:00",
       "Calories": 330
+    },
+    {
+      "Id": "4864affaa30f4b87b784f40c694d65b2",
+      "Date": "2026-12-23T00:00:00",
+      "Calories": 250
     }
   ]
 }
