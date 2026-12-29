@@ -207,7 +207,7 @@ internal static class Checks
             Check(goals.Source == EditGoalsWindow.GoalSource.Calories && !goals.WeightGoalInput.IsEnabled, "Typing a calorie goal locks the target weight");
             Check(goals.TryCommit() && store.Goals.CalorieGoal == 50000 && store.Goals.TargetWeightKg == savedTarget && store.Goals.TargetDate == today.AddMonths(9),
                 "Calorie goal saves without changing the target weight");
-            Check(window.GoalProgressText.Text.Contains("50,000"), "Goal edits immediately update dashboard labels");
+            Check(window.GoalWeightNote.Text.Contains($"{today.AddMonths(9):MMM d, yyyy}"), "Goal edits immediately update dashboard labels");
             goals.Close();
 
             var latestLow = store.LatestWeight(today)!;
@@ -226,7 +226,7 @@ internal static class Checks
             byWeight.WeightGoalInput.Text = (latestLow.WeightKg - 1.5m).ToString(CultureInfo.CurrentCulture);
             Check(byWeight.TryCommit() && store.Goals.CalorieGoal == 11550 && store.Goals.TargetWeightKg == latestLow.WeightKg - 1.5m,
                 "Target weight saves with its calculated calorie goal");
-            Check(window.GoalProgressText.Text.Contains("11,550") && window.GoalWeight.Text == $"{latestLow.WeightKg - 1.5m:0.##} kg", "Weight-based goal updates the dashboard");
+            Check(window.GoalWeight.Text == $"{latestLow.WeightKg - 1.5m:0.##} kg", "Weight-based goal updates the dashboard");
             byWeight.Close();
             var noLow = Path.Combine(fixture, "no-low"); Directory.CreateDirectory(noLow);
             File.WriteAllText(Path.Combine(noLow, "WeightHistory.json"), JsonSerializer.Serialize(new WeightHistory { Entries = new() { new WeightEntry { Date = today, WeightKg = 95, Type = "H" } } }));

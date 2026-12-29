@@ -29,3 +29,20 @@ internal static class WeeklyCalorieData
         return weeks;
     }
 }
+
+internal sealed record CalorieAverage(decimal DailyAverage, int LoggedDays, int ElapsedDays)
+{
+    // Rolling calendar-day average ending today. Days before the first entry are not counted,
+    // so a window longer than the history averages only the tracked days. Null = nothing logged in the window.
+    internal static CalorieAverage? Create(IReadOnlyDictionary<DateTime, decimal> daily, DateTime today, int windowDays)
+    {
+        if (daily.Count == 0) return null;
+        var start = today.Date.AddDays(1 - windowDays);
+        var first = daily.Keys.Min();
+        if (first > start) start = first;
+        var logged = daily.Where(p => p.Key >= start && p.Key <= today.Date).ToList();
+        if (logged.Count == 0) return null;
+        var elapsed = (today.Date - start).Days + 1;
+        return new(logged.Sum(p => p.Value) / elapsed, logged.Count, elapsed);
+    }
+}

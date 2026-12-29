@@ -37,6 +37,13 @@ internal static class WeeklyChecks
         check(WeeklyCalorieData.Create(store, monday)[0].ElapsedDays == 1 && WeeklyCalorieData.Create(store, monday.AddDays(6))[0].ElapsedDays == 7,
             "Monday and Sunday current-week boundaries are correct");
 
+        var averageToday = new DateTime(2026, 6, 30);
+        var averageDays = new Dictionary<DateTime, decimal> { [averageToday] = 300, [averageToday.AddDays(-29)] = 600, [averageToday.AddDays(-30)] = -1800, [averageToday.AddDays(-89)] = 9900 };
+        check(CalorieAverage.Create(averageDays, averageToday, 30) == new CalorieAverage(30, 2, 30), "30-day average includes both boundary days and counts unlogged days");
+        check(CalorieAverage.Create(averageDays, averageToday, 90) == new CalorieAverage(100, 4, 90), "90-day average combines deficits and surpluses");
+        check(CalorieAverage.Create(averageDays, averageToday, 365) == new CalorieAverage(100, 4, 90), "Yearly average divides by tracked days when history is shorter than a year");
+        check(CalorieAverage.Create(new Dictionary<DateTime, decimal>(), averageToday, 30) == null && CalorieAverage.Create(averageDays, averageToday.AddDays(60), 30) == null, "Averages without entries in the window are blank");
+
         var path = Path.Combine(fixture, "weekly-ui"); Directory.CreateDirectory(path);
         var liveStore = new FitnessStore(path);
         var liveToday = DateTime.Today;

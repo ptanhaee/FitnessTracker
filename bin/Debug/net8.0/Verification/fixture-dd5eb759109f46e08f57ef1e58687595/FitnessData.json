@@ -1,0 +1,15 @@
+{
+  "LegacyCalories": 100,
+  "Entries": [
+    {
+      "Id": "aa9179ebbb9346d7880020dcd346a3eb",
+      "Date": "2026-12-28T00:00:00-07:00",
+      "Calories": 250
+    },
+    {
+      "Id": "2517e203c7b74d9ca6d07d408c94aaf8",
+      "Date": "2026-12-28T00:00:00-07:00",
+      "Calories": -75
+    }
+  ]
+}

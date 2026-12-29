@@ -3,7 +3,7 @@
 ## Start here
 
 - Native C# / .NET 8 WPF desktop app; no web frontend, database, MVVM framework, or chart packages.
-- Project root is the folder containing `Fitness Tracker.csproj`. If your cwd is `bin/Debug/net8.0`, go up three directories for sources. Solution: `../Fitness Tracker.sln`.
+- Project root is the folder containing `Fitness Tracker.csproj`. If your cwd is `bin/Debug/net8.0`, go up three directories for sources. There is no `.sln` in this checkout; build the `.csproj` files.
 - Read only the files in the task table below first. Exclude `bin`, `obj`, `.build-profile`, `.packages`, and `.git` from broad searches. Use `rg -n 'symbol' File.cs` to jump to relevant code.
 - Build: `build.cmd`. Regression checks + rendered PNGs: `build.cmd check`. Close the running app before building. Do not clean the output directory: it contains personal history.
 
@@ -13,7 +13,7 @@
 | --- | --- |
 | Dashboard layout, weekly cards, entry forms, history rows | `MainWindow.xaml` (named controls, Click handlers) |
 | Dashboard calculations, saves, paging, child windows | `MainWindow.xaml.cs`: `Refresh`, `SaveCalories`, `SaveWeight`, `ShowHistoryPage`, `OpenChart`, `OpenWeeklyCalories` |
-| Weekly history aggregation | `WeeklyCalorieData.cs`: `Create`, `WeeklyCalorieSummary` |
+| Weekly history aggregation; 30/90/365-day averages under the cumulative chart | `WeeklyCalorieData.cs`: `Create`, `WeeklyCalorieSummary`, `CalorieAverage`; shown by `MainWindow.SetAverage` |
 | Weekly history list, paging, chart selection | `WeeklyCaloriesWindow.xaml` and `.xaml.cs`: `Refresh`, `ShowPage`, `WeeklyRow` (12 weeks/page) |
 | All charts and chart pop-outs | `FitnessChart.cs`: `ChartKind`, `Redraw`, `DrawWeight`, `DrawCalories`, `DrawProgress`, `DrawWeeklyCalories`, `Axes`, `ChartWindow` |
 | Daily L readings and weekly weight averages | `WeightChartData.cs`: `Create`; `WeightEntry.cs`: weight JSON models |
@@ -48,10 +48,23 @@ Do not overwrite personal JSON or `.bak` files, delete `bin`, or run `dotnet cle
 
 - Positive kcal = deficit, negative = surplus. Entry dates are date-only and cannot be future dates.
 - Weeks start Monday (`FitnessStore.WeekStart`). Past weekly averages divide by 7; current averages divide by elapsed calendar days including today. Logged days count distinct dates, including zero balances. Missing weeks are displayed, not silently omitted.
+- Rolling 30/90/365-day averages divide by calendar days including today, but never count days before the first entry; `LegacyCalories` is excluded. The saved calorie goal is only visible in the goal editor.
 - Weekly history starts at the earliest dated calorie entry and excludes undated `LegacyCalories`; cumulative progress includes that balance. Weekly chart is chronological for the displayed page; list is newest first.
 - Estimated weight uses 7,700 kcal/kg. `EstimatedWeight`/`Kilograms` centralize formatting (grams below 1 kg).
 - Weight goal calculations use latest **L**, not H; last same-day entry wins. The chart plots the last L reading per day and its Monday–Sunday weekly average. History shows L weigh-ins. Stored H records are preserved on save.
 - Use dynamic brush resources and refresh custom Canvas charts on palette changes. No extra chart dependencies needed.
+
+## Gotchas when changing things
+
+- **New saved field**: add it to the model in `FitnessStore.cs` with a default (old JSON lacks it). Store methods build *new* model objects rather than mutating, so copy the field everywhere that model is constructed (`new FitnessData`, `new FitnessArchive`, `new CalorieEntry`, `new WeightEntry`, `new FitnessGoals`) or saves silently drop it.
+- **New store mutation**: validate (`ArgumentException` messages are shown to the user) → build next → `Save` → assign property → `Changed?.Invoke()`.
+- **New chart**: add a `ChartKind`, a `Redraw` case and a `Draw*` method; `ChartWindow` title/legend fall through to "Cumulative progress" for unknown kinds. Set `Store` and `ExpandRequested` in the `MainWindow` constructor and call `Redraw()` in `Refresh`.
+- **New color**: add the key to both `Theme.xaml` and `BuiltInPalettes.Table` (`Palettes.cs`).
+- **New dialog**: derive from `FormWindow` (`EditDialogs.cs`): `Input(...)`, `Number`, `Date`, override `Commit`. Dialogs are built in C#, not XAML.
+- **History rows** are the private `HistoryRow` record in `MainWindow.xaml.cs`, rebuilt on every `Refresh`.
+- `WeightEntry.cs` and `WeightChartData.cs` types are in the global namespace; other app types are in `FitnessTracker`.
+- XAML files have very long lines; search for a control name and read that line instead of the whole file.
+- `bin` is tracked in git, including the personal JSON, built exe and `Verification` fixtures. Stage specific files; never `git checkout`/`restore`/`clean`/`stash` over `bin`, as uncommitted JSON there is live user data.
 
 ## Verification shortcuts
 

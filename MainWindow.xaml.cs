@@ -17,7 +17,6 @@ public partial class MainWindow : Window
     private WeeklyCaloriesWindow? weeklyCalories;
     private readonly DispatcherTimer dayTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private DateTime displayedDay;
-    private double progress;
     private const int HistoryPageSize = 15;
     private int historyPage;
     private List<HistoryRow> historyRows = new();
@@ -101,10 +100,9 @@ public partial class MainWindow : Window
         LastWeekDates.Text = $"{week.AddDays(-7):MMM d} – {week.AddDays(-1):MMM d}";
         TrackedAverage.Text = daily.Count == 0 ? "No calorie entries yet" : $"{FitnessStore.Signed(daily.Values.Sum() / daily.Count)} kcal / logged day";
         TrackingSince.Text = $"Tracking since {store.Archive.StartDate:MMM d, yyyy}";
-        GoalProgressText.Text = $"{total / store.Goals.CalorieGoal:P1} of {store.Goals.CalorieGoal:N0} kcal goal";
-        GoalRemainingText.Text = total <= store.Goals.CalorieGoal ? $"{store.Goals.CalorieGoal - total:N0} kcal to go" : $"{total - store.Goals.CalorieGoal:N0} kcal beyond goal";
-        progress = Math.Clamp((double)(total / store.Goals.CalorieGoal), 0, 1);
-        UpdateProgress();
+        SetAverage(MonthAverage, MonthAverageNote, CalorieAverage.Create(daily, displayedDay, 30));
+        SetAverage(QuarterAverage, QuarterAverageNote, CalorieAverage.Create(daily, displayedDay, 90));
+        SetAverage(YearAverage, YearAverageNote, CalorieAverage.Create(daily, displayedDay, 365));
         var weight = store.LatestWeight(displayedDay);
         GoalWeight.Text = $"{store.Goals.TargetWeightKg:0.##} kg";
         GoalWeightNote.Text = $"Target by {store.Goals.TargetDate:MMM d, yyyy}";
@@ -123,8 +121,20 @@ public partial class MainWindow : Window
     }
 
     private static void SetMetric(TextBlock text, decimal value) { text.Text = $"{FitnessStore.Signed(value)} kcal"; text.SetResourceReference(TextBlock.ForegroundProperty, value >= 0 ? "AccentBrush" : "NegativeBrush"); }
-    private void UpdateProgress() => ProgressFill.Width = Math.Max(0, ProgressTrack.ActualWidth * progress);
-    private void ProgressTrackChanged(object sender, SizeChangedEventArgs e) => UpdateProgress();
+    private static void SetAverage(TextBlock value, TextBlock note, CalorieAverage? average)
+    {
+        if (average == null)
+        {
+            value.Text = "—";
+            value.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            note.Text = "No entries";
+            return;
+        }
+        SetMetric(value, average.DailyAverage);
+        value.Text += "/day";
+        var rounded = Math.Round(average.DailyAverage, MidpointRounding.AwayFromZero);
+        note.Text = $"{(rounded > 0 ? "Deficit" : rounded < 0 ? "Surplus" : "Balanced")} · {average.LoggedDays} of {average.ElapsedDays} days logged";
+    }
     private void ExpandWeeklyCalories(object sender, RoutedEventArgs e) => OpenWeeklyCalories();
     internal WeeklyCaloriesWindow OpenWeeklyCalories()
     {
