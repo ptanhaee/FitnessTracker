@@ -2,6 +2,14 @@
 
 Launch `bin/Debug/net8.0/Fitness Tracker.exe` (the desktop shortcut points there). This is a native WPF Windows application with no console window and no third-party chart libraries.
 
+## Protein
+
+Open **Protein** beside **Dashboard**. Enter grams and press Enter or click **Add protein**. The date defaults to today. Use `YYYY-MM-DD` to record a past day.
+
+Each save adds to that day's total. The chart shows the last seven days, with a dash for unlogged days. In **Protein history**, use **Edit** or **Delete** beside an entry to correct it. Protein is saved locally in `ProteinHistory.json` beside the executable and has no effect on calorie balances or weight goals.
+
+## Dashboard
+
 The dashboard contains weekly comparisons, net deficit, weight goal estimates, full entry history, calorie and weight entry forms, and three charts: daily L weigh-ins with a dashed weekly average, the last 14 days of calorie balances, and cumulative progress. Click a chart or its **Expand** button to open a resizable, nonmodal window. Enter/Space also expands a focused chart. Expanded charts update immediately on save; Escape closes them. Opening a chart again activates its existing window.
 
 Use **Expand** on the **Last Week** card to open **Weekly calories**. Browse all weeks (12 per page) with a compact chart, rounded calorie-axis ticks, net kcal, calendar-day average, logged days, and estimated weight change. Weeks run Monday–Sunday; the current week ends today. Unlogged weeks are marked as missing, and undated starting balances are excluded. The window updates on entry edits, saves, deletions, palette changes, and day rollover. Escape or Close returns to the dashboard.

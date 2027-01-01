@@ -12,6 +12,8 @@
 | Task | Files / entry points |
 | --- | --- |
 | Dashboard layout, weekly cards, entry forms, history rows | `MainWindow.xaml` (named controls, Click handlers) |
+| Dashboard and Protein tabs | `MainWindow.xaml` (Pages), `MainWindow.xaml.cs` (shared date parsing, save feedback, refresh) |
+| Protein form, last seven days, daily totals and grouped history | `ProteinView.xaml` and `.xaml.cs` (Refresh, SaveProtein, EditProtein, DeleteProtein), `FitnessStore.cs` (ProteinEntry, ProteinEntries, AddProtein, UpdateProtein, DeleteProtein), `EditDialogs.cs` (EditProteinWindow) |
 | Dashboard calculations, saves, paging, child windows | `MainWindow.xaml.cs`: `Refresh`, `SaveCalories`, `SaveWeight`, `ShowHistoryPage`, `OpenChart`, `OpenWeeklyCalories` |
 | Weekly history aggregation; 30/90/365-day averages under the cumulative chart | `WeeklyCalorieData.cs`: `Create`, `WeeklyCalorieSummary`, `CalorieAverage`; shown by `MainWindow.SetAverage` |
 | Weekly history list, paging, chart selection | `WeeklyCaloriesWindow.xaml` and `.xaml.cs`: `Refresh`, `ShowPage`, `WeeklyRow` (12 weeks/page) |
@@ -22,7 +24,7 @@
 | Theme resources, control templates | `Theme.xaml`; `Palettes.cs`: `BuiltInPalettes`, `PaletteStore`, `ThemeManager` |
 | Native title bar appearance | `MainWindow.xaml.cs`: `NativeTheme` |
 | Startup, single-instance mutex, load failures | `App.xaml.cs`; `App.xaml` merges theme resources |
-| Regression tests and screenshot rendering | `Checks/Program.cs` (STA WPF harness), `Checks/MutationChecks.cs`, `Checks/WeeklyChecks.cs` |
+| Regression tests and screenshot rendering | `Checks/Program.cs` (STA WPF harness), `Checks/MutationChecks.cs`, `Checks/WeeklyChecks.cs`, `Checks/ProteinChecks.cs` |
 | SDK, build, packaging | `global.json`, `Fitness Tracker.csproj`, `build.cmd`, `NuGet.Config`, `Properties/PublishProfiles/Portable.pubxml` |
 | User-facing behavior and operations | `README.md`; icons: `Assets/ICON.md`, `Assets/FitnessTracker.ico` |
 
@@ -38,6 +40,7 @@ Persistent files live **beside the executable**, normally `bin/Debug/net8.0`:
 | `FitnessData.json` | Recent calorie entries plus undated `LegacyCalories` |
 | `FitnessArchive.json` | Older calorie entries and tracking start date |
 | `WeightHistory.json` | L weigh-ins and historical H records |
+| `ProteinHistory.json` | Entries with Date and Grams, created on first save. Legacy Food values stay on disk only. |
 | `FitnessGoals.json` | Calorie goal, target weight/date |
 | `FitnessSettings.txt` | Optional legacy balance imported only if no FitnessData JSON |
 | `ColorPalettes.json` | Palettes and selected theme |
@@ -47,6 +50,7 @@ Do not overwrite personal JSON or `.bak` files, delete `bin`, or run `dotnet cle
 ## Calculation conventions
 
 - Positive kcal = deficit, negative = surplus. Entry dates are date-only and cannot be future dates.
+- Protein uses positive decimal grams. Sum servings by date independently of calories and weight. The Protein tab shows today and the prior six days, with a dash for missing data. Its history includes all logged dates, newest first.
 - Weeks start Monday (`FitnessStore.WeekStart`). Past weekly averages divide by 7; current averages divide by elapsed calendar days including today. Logged days count distinct dates, including zero balances. Missing weeks are displayed, not silently omitted.
 - Rolling 30/90/365-day averages divide by calendar days including today, but never count days before the first entry; `LegacyCalories` is excluded. The saved calorie goal is only visible in the goal editor.
 - Weekly history starts at the earliest dated calorie entry and excludes undated `LegacyCalories`; cumulative progress includes that balance. Weekly chart is chronological for the displayed page; list is newest first.

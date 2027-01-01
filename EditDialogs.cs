@@ -95,21 +95,36 @@ internal sealed class EditEntryWindow : FormWindow
     }
 }
 
-internal sealed class DeleteEntryWindow : FormWindow
+internal sealed class EditProteinWindow : FormWindow
 {
     private readonly FitnessStore store;
-    private readonly CalorieEntry? calories;
-    private readonly WeightEntry? weight;
-    internal DeleteEntryWindow(FitnessStore store, CalorieEntry? calories, WeightEntry? weight, string summary)
-        : base("Delete this entry?", "This removes the selected entry from your history and recalculates your charts and totals.", "Delete entry", true)
+    private readonly ProteinEntry entry;
+    internal readonly TextBox GramsInput, DateInput;
+
+    internal EditProteinWindow(FitnessStore store, ProteinEntry entry)
+        : base("Edit protein entry", "Update the amount or date for this entry.", "Save changes")
     {
-        this.store = store; this.calories = calories; this.weight = weight;
+        this.store = store;
+        this.entry = entry;
+        GramsInput = Input("Protein (g)", entry.Grams.ToString(CultureInfo.CurrentCulture));
+        DateInput = Input("Date · YYYY-MM-DD", entry.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Loaded += (_, _) => { GramsInput.Focus(); GramsInput.SelectAll(); };
+    }
+
+    protected override void Commit() =>
+        store.UpdateProtein(entry, Number(GramsInput, "protein amount in grams"), Date(DateInput));
+}
+
+internal sealed class DeleteEntryWindow : FormWindow
+{
+    private readonly Action delete;
+    internal DeleteEntryWindow(string summary, Action delete)
+        : base("Delete this entry?", "This removes the selected entry from your history and updates your totals.", "Delete entry", true)
+    {
+        this.delete = delete;
         Fields.Children.Add(new Border { Background = (Brush)Application.Current.FindResource("CardBrush"), CornerRadius = new CornerRadius(9), Padding = new Thickness(16), Child = new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap, LineHeight = 24, FontWeight = FontWeights.SemiBold } });
     }
-    protected override void Commit()
-    {
-        if (weight != null) store.DeleteWeight(weight); else store.DeleteCalories(calories!);
-    }
+    protected override void Commit() => delete();
 }
 
 internal sealed class EditGoalsWindow : FormWindow

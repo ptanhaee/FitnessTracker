@@ -1,17 +1,57 @@
 <Window x:Class="FitnessTracker.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:FitnessTracker" Style="{StaticResource {x:Type Window}}" Title="Fitness Tracker" Width="1440" Height="960" MinWidth="1100" MinHeight="700" WindowStartupLocation="CenterScreen">
   <Window.Resources>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Tab" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" Padding="22,8" MinWidth="116"
+                    TextElement.Foreground="{DynamicResource MutedBrush}" TextElement.FontSize="14" TextElement.FontWeight="SemiBold" Cursor="Hand">
+              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource RowHoverBrush}"/>
+                <Setter TargetName="Tab" Property="TextElement.Foreground" Value="{DynamicResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource CheckedBrush}"/>
+                <Setter TargetName="Tab" Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Tab" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <ContextMenu x:Key="HistoryEntryMenu" x:Shared="False" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
       <MenuItem Header="_Edit entry…" Click="EditHistoryEntry"/>
       <MenuItem Header="_Delete entry…" Foreground="{DynamicResource NegativeBrush}" Click="DeleteHistoryEntry"/>
     </ContextMenu>
   </Window.Resources>
-  <Grid Margin="28,22,22,14">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,22">
+  <Grid Margin="28,22,22,14" Grid.IsSharedSizeScope="True">
+    <Grid.RowDefinitions><RowDefinition Height="Auto" SharedSizeGroup="Header"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,22" IsHitTestVisible="False">
       <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock x:Name="TodayLabel" HorizontalAlignment="Right" FontSize="14"/><TextBlock Text="YOUR PERSONAL FITNESS JOURNAL" Foreground="{DynamicResource MutedBrush}" FontSize="10" Margin="0,6,0,0"/></StackPanel>
       <StackPanel><StackPanel Orientation="Horizontal"><Border Background="{DynamicResource AccentBrush}" Width="6" CornerRadius="3" Margin="0,3,12,3"/><TextBlock Text="Fitness Tracker" FontSize="29" FontWeight="SemiBold"/></StackPanel><TextBlock Text="Small steps. A clearer picture of your progress." Style="{StaticResource Muted}" Margin="18,5,0,0"/></StackPanel>
     </DockPanel>
-    <Grid Grid.Row="1">
+    <TabControl x:Name="Pages" Grid.RowSpan="2" Foreground="{DynamicResource TextBrush}" KeyboardNavigation.TabNavigation="Local">
+      <TabControl.Template>
+        <ControlTemplate TargetType="TabControl">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" SharedSizeGroup="Header"/><RowDefinition/></Grid.RowDefinitions>
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,22" Padding="4"
+                    CornerRadius="11" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+              <TabPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Once"/>
+            </Border>
+            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>
+          </Grid>
+        </ControlTemplate>
+      </TabControl.Template>
+      <TabItem Header="Dashboard" x:Name="DashboardTab" Tag="Click any chart to open a larger window. Your dashboard stays available.">
+    <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="284"/></Grid.ColumnDefinitions>
       <ScrollViewer x:Name="DashboardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
         <StackPanel>
@@ -83,6 +123,11 @@
         </StackPanel></Border>
       </StackPanel></ScrollViewer>
     </Grid>
-    <DockPanel Grid.Row="2" Margin="0,10,4,0"><TextBlock Text="●  Saved locally" Foreground="{DynamicResource AccentBrush}" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="18,0,0,0"/><StackPanel x:Name="PalettePicker" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Color palette" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/></StackPanel><TextBlock Text="Click any chart to open a larger window. Your dashboard stays available." Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center"/></DockPanel>
+      </TabItem>
+      <TabItem Header="Protein" x:Name="ProteinTab" Tag="Protein entries are separate from your calorie balance.">
+        <local:ProteinView x:Name="Protein"/>
+      </TabItem>
+    </TabControl>
+    <DockPanel Grid.Row="2" Margin="0,10,4,0"><TextBlock Text="●  Saved locally" Foreground="{DynamicResource AccentBrush}" FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="18,0,0,0"/><StackPanel x:Name="PalettePicker" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Color palette" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/></StackPanel><TextBlock Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Text="{Binding SelectedItem.Tag, ElementName=Pages}"/></DockPanel>
   </Grid>
 </Window>

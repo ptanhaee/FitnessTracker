@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         NativeTheme.Apply(this);
         BuildPalettePicker();
         ThemeManager.Changed += PaletteChanged;
+        Protein.Store = store;
         CalorieDate.Text = WeightDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
         WeightPlot.Store = CaloriePlot.Store = ProgressPlot.Store = store;
         WeightPlot.ExpandRequested += () => OpenChart(ChartKind.Weight);
@@ -82,6 +83,7 @@ public partial class MainWindow : Window
     {
         displayedDay = DateTime.Today;
         TodayLabel.Text = displayedDay.ToString("dddd, MMMM d, yyyy");
+        Protein.Refresh(displayedDay);
         var daily = store.DailyTotals(displayedDay);
         var week = FitnessStore.WeekStart(displayedDay);
         decimal Sum(DateTime start, DateTime end) => daily.Where(p => p.Key >= start && p.Key <= end).Sum(p => p.Value);
@@ -168,7 +170,7 @@ public partial class MainWindow : Window
     }
     private void CalorieKeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { SaveCalories(sender, e); e.Handled = true; } }
     private void WeightKeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) { SaveWeight(sender, e); e.Handled = true; } }
-    private static DateTime ParseDate(string input)
+    internal static DateTime ParseDate(string input)
     {
         if (!DateTime.TryParseExact(input.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) throw new ArgumentException("Use a valid date in YYYY-MM-DD format.");
         if (date > DateTime.Today) throw new ArgumentException("The entry date cannot be in the future.");
@@ -181,7 +183,7 @@ public partial class MainWindow : Window
         store.AddCalories(value, date);
         CalorieInput.Clear(); CalorieInput.Focus();
         return $"Saved {FitnessStore.Signed(value)} kcal · {date:MMM d}";
-    });
+    }, Refresh);
     private void SaveWeight(object sender, RoutedEventArgs e) => SaveEntry(WeightStatus, () =>
     {
         if (!FitnessStore.TryNumber(WeightInput.Text.Trim(), out var value) || value <= 0) throw new ArgumentException("Enter a positive weight in kilograms.");
@@ -189,15 +191,15 @@ public partial class MainWindow : Window
         store.AddWeight(value, date);
         WeightInput.Clear(); WeightInput.Focus();
         return $"Saved {value:0.##} kg · {date:MMM d}";
-    });
-    private void SaveEntry(TextBlock status, Func<string> action)
+    }, Refresh);
+    internal static void SaveEntry(TextBlock status, Func<string> action, Action? onFailure = null)
     {
         try { status.Text = action(); status.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush"); }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or OverflowException)
         {
             status.Text = exception is ArgumentException ? exception.Message : $"Could not save. {exception.Message}";
             status.SetResourceReference(TextBlock.ForegroundProperty, "NegativeBrush");
-            Refresh();
+            onFailure?.Invoke();
         }
     }
     // Only page buttons jump to the history list; refreshes (including startup) leave the dashboard at the top.
@@ -224,7 +226,11 @@ public partial class MainWindow : Window
     private void DeleteHistoryEntry(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is not HistoryRow row) return;
-        var dialog = new DeleteEntryWindow(store, row.Calories, row.Weight, $"{row.Kind}\n{row.DateText} · {row.Value}") { Owner = this };
+        var dialog = new DeleteEntryWindow($"{row.Kind}\n{row.DateText} · {row.Value}", () =>
+        {
+            if (row.Weight != null) store.DeleteWeight(row.Weight);
+            else store.DeleteCalories(row.Calories!);
+        }) { Owner = this };
         if (dialog.ShowDialog() == true) SetHistoryStatus("Entry deleted.");
     }
     private void EditGoals(object sender, RoutedEventArgs e) => new EditGoalsWindow(store) { Owner = this }.ShowDialog();

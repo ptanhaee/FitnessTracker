@@ -22,6 +22,24 @@ internal sealed class CalorieEntry
     public decimal Calories { get; set; }
 }
 
+internal sealed class ProteinEntry
+{
+    public required DateTime Date { get; init; }
+    public required decimal Grams { get; init; }
+    // Preserve older labels on disk without adding a field to new entries.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Food { get; init; }
+}
+
+internal sealed record ProteinDay(DateTime Date, decimal Grams, IReadOnlyList<ProteinEntry> Entries)
+{
+    public string Total => $"{Grams:G29} g";
+
+    public static IReadOnlyList<ProteinDay> GroupEntries(IEnumerable<ProteinEntry> entries) =>
+        entries.Reverse().GroupBy(e => e.Date.Date).OrderByDescending(g => g.Key)
+            .Select(g => new ProteinDay(g.Key, g.Sum(e => e.Grams), g.ToList())).ToList();
+}
+
 internal sealed class FitnessGoals
 {
     public decimal CalorieGoal { get; set; } = 38500m;
@@ -37,6 +55,8 @@ internal sealed class FitnessStore
     public FitnessData Data { get; private set; }
     public FitnessArchive Archive { get; private set; }
     public WeightHistory Weights { get; private set; }
+    public IReadOnlyList<ProteinEntry> ProteinEntries { get; private set; }
+    public IReadOnlyList<ProteinDay> ProteinDays { get; private set; }
     public FitnessGoals Goals { get; private set; }
     public const decimal CaloriesPerKg = 7700m;
     public event Action? Changed;
@@ -47,6 +67,11 @@ internal sealed class FitnessStore
         Data = Read<FitnessData>("FitnessData.json");
         Archive = Read<FitnessArchive>("FitnessArchive.json");
         Weights = Read<WeightHistory>("WeightHistory.json");
+        ProteinEntries = Read<List<ProteinEntry>>("ProteinHistory.json");
+        if (ProteinEntries.Any(e => e == null || e.Grams <= 0))
+            throw new InvalidDataException("ProteinHistory.json contains an invalid protein entry.");
+        try { ProteinDays = ProteinDay.GroupEntries(ProteinEntries); }
+        catch (OverflowException ex) { throw new InvalidDataException("A daily total in ProteinHistory.json is too large.", ex); }
         Goals = Read<FitnessGoals>("FitnessGoals.json");
         if (Goals.CalorieGoal <= 0 || Goals.TargetWeightKg <= 0)
             throw new InvalidDataException("FitnessGoals.json must contain positive calorie and weight goals.");
@@ -128,6 +153,31 @@ internal sealed class FitnessStore
         Changed?.Invoke();
     }
 
+    public void AddProtein(decimal grams, DateTime date) =>
+        SaveProtein(ProteinEntries.Append(CreateProtein(grams, date)).ToList());
+
+    public void UpdateProtein(ProteinEntry entry, decimal grams, DateTime date) =>
+        SaveProtein(Replace(ProteinEntries, entry, CreateProtein(grams, date, entry)));
+
+    public void DeleteProtein(ProteinEntry entry) => SaveProtein(Replace(ProteinEntries, entry, null));
+
+    private static ProteinEntry CreateProtein(decimal grams, DateTime date, ProteinEntry? original = null)
+    {
+        ValidateDate(date);
+        if (grams <= 0) throw new ArgumentException("Enter a positive amount of protein in grams.");
+        return new ProteinEntry { Date = date.Date, Grams = grams, Food = original?.Food };
+    }
+
+    private void SaveProtein(List<ProteinEntry> next)
+    {
+        // Ensure all daily totals can be calculated before committing the file.
+        var days = ProteinDay.GroupEntries(next);
+        Save("ProteinHistory.json", next);
+        ProteinEntries = next;
+        ProteinDays = days;
+        Changed?.Invoke();
+    }
+
     public void UpdateGoals(decimal calories, decimal weight, DateTime targetDate)
     {
         if (calories <= 0 || weight <= 0) throw new ArgumentException("Calorie and weight goals must be positive numbers.");
@@ -182,11 +232,11 @@ internal sealed class FitnessStore
         Weights = next;
         Changed?.Invoke();
     }
-    private static List<T> Replace<T>(List<T> entries, T original, T? replacement) where T : class
+    private static List<T> Replace<T>(IReadOnlyList<T> entries, T original, T? replacement) where T : class
     {
-        var index = entries.IndexOf(original);
-        if (index < 0) throw new ArgumentException("This entry has changed. Close this dialog and select it again.");
         var next = entries.ToList();
+        var index = next.IndexOf(original);
+        if (index < 0) throw new ArgumentException("This entry has changed. Close this dialog and select it again.");
         if (replacement == null) next.RemoveAt(index); else next[index] = replacement;
         return next;
     }

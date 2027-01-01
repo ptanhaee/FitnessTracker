@@ -3,3 +3,4 @@ Checks/obj/
 Checks/bin/
 .build-profile/
 .packages/
+bin/**/ProteinHistory.json*

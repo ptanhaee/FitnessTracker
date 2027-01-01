@@ -9,7 +9,7 @@ using Ellipse = System.Windows.Shapes.Ellipse;
 using System.Windows.Threading;
 using FitnessTracker;
 
-internal static class Checks
+internal static partial class Checks
 {
     private static int passed;
     [STAThread]
@@ -156,6 +156,7 @@ internal static class Checks
             foreach (var kind in new[] { ChartKind.Calories, ChartKind.Progress }) { var chart = window.OpenChart(kind); Pump(); Check(chart.IsVisible, kind + " pop-out opens"); chart.Close(); }
             MutationChecks.Run(fixture, artifacts, Check);
             WeeklyChecks.Run(fixture, artifacts, Check);
+            CheckProtein(fixture, artifacts);
             Check(window.HistoryList.Items.Count == 15, "History shows 15 entries per page");
             var firstPage = window.HistoryList.Items.Cast<object>().ToArray();
             window.NextPageButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
